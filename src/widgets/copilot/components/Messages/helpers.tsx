@@ -120,24 +120,45 @@ export const fetchUrlMeta = async (url: string) => {
   return response?.data || {};
 };
 
-export const getFeedbackButtonIcon = (title: string, isFilled: boolean) => {
-  const size = ACTION_ICON_SIZE;
-  switch (title) {
-    case "FEEDBACK_THUMBS_UP":
-      return (
-        <IconThumbsUp size={size} className="text-muted" isFilled={isFilled} />
-      );
-    case "FEEDBACK_THUMBS_DOWN":
-      return (
-        <IconThumbsDown
-          size={size}
-          className="text-muted"
-          isFilled={isFilled}
-        />
-      );
-    default:
-      return null;
-  }
+export type FeedbackSentiment = "up" | "down";
+
+/**
+ * Which thumb a reply button is, or null when it is not a feedback button.
+ *
+ * Two id shapes mean the same thing. A platform integration sends the bare
+ * `FEEDBACK_THUMBS_UP`. An agent that writes its own thumbs reaches us through
+ * the server's html parser instead, which keeps only `index,gui-target,
+ * gui-action,title` — so there the marker arrives as the `gui-action` field of
+ * a csv row and has to be matched inside it, the way `send_location` already
+ * is. Lowercasing lets one test cover both spellings.
+ */
+export const getFeedbackSentiment = (
+  buttonId: string,
+): FeedbackSentiment | null => {
+  const id = buttonId?.toLowerCase() || "";
+  if (id.includes("feedback_thumbs_up")) return "up";
+  if (id.includes("feedback_thumbs_down")) return "down";
+  return null;
+};
+
+/**
+ * The platform's own thumbs, which a deployment adds when its feedback setting
+ * is on. They carry the bare id; an agent's own thumbs reach us as a csv row.
+ */
+export const isDeploymentFeedbackButton = (buttonId: string): boolean =>
+  buttonId === "FEEDBACK_THUMBS_UP" || buttonId === "FEEDBACK_THUMBS_DOWN";
+
+/** A thumb the agent wrote in its answer, rather than one the deployment added. */
+export const isAgentFeedbackButton = (buttonId: string): boolean =>
+  Boolean(getFeedbackSentiment(buttonId)) && !isDeploymentFeedbackButton(buttonId);
+
+export const getFeedbackButtonIcon = (buttonId: string, isFilled: boolean) => {
+  const sentiment = getFeedbackSentiment(buttonId);
+  if (!sentiment) return null;
+  const Icon = sentiment === "up" ? IconThumbsUp : IconThumbsDown;
+  return (
+    <Icon size={ACTION_ICON_SIZE} className="text-muted" isFilled={isFilled} />
+  );
 };
 
 function parseTimestamp(iso?: string): Date | null {
