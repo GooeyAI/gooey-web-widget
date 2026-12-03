@@ -23,8 +23,11 @@ import ResponseLoader from "../Loader";
 import {
   copyRenderedMessageToClipboard,
   formatRunTime,
-  getFeedbackButtonIcon as getFeedbackButtonIconWithTooltip,
+  getFeedbackButtonIcon,
+  getFeedbackSentiment,
+  isAgentFeedbackButton,
   isMobile,
+  isDeploymentFeedbackButton,
 } from "./helpers";
 import style from "./incoming.scss?inline";
 import type { LocationModalRef } from "./LocationModal";
@@ -102,10 +105,7 @@ const IncomingMsgActions = ({
   let hasSendLocationButton = false;
 
   buttons.forEach((button) => {
-    if (
-      button.id.includes("thumb") ||
-      getFeedbackButtonIconWithTooltip(button.id, button.isPressed || false)
-    ) {
+    if (button.id.includes("thumb") || getFeedbackSentiment(button.id)) {
       thumbButtons.push(button);
     } else {
       normalButtons.push(button);
@@ -114,6 +114,18 @@ const IncomingMsgActions = ({
       hasSendLocationButton = true;
     }
   });
+
+  // A deployment with feedback turned on adds the platform's thumbs, and an
+  // agent that writes its own adds a second pair to the same message - four
+  // thumbs on one row. Show the agent's, since it answers its own press and
+  // records the feedback itself. A deployment whose agent writes none is
+  // untouched and still gets the platform's.
+  const hasAgentThumbs = thumbButtons.some((button) =>
+    isAgentFeedbackButton(button.id),
+  );
+  const shownThumbs = hasAgentThumbs
+    ? thumbButtons.filter((button) => !isDeploymentFeedbackButton(button.id))
+    : thumbButtons;
 
   // How long a run took is off by default: on a customer's own site it reads
   // as a report card on their agent, not as information their visitors asked
@@ -139,7 +151,7 @@ const IncomingMsgActions = ({
   const showActions =
     Boolean(toolCallsSummary) ||
     (hasContent &&
-      (hasTiming || showCopy || thumbButtons.length > 0 || showDebugLink));
+      (hasTiming || showCopy || shownThumbs.length > 0 || showDebugLink));
   // An open tool table pins an older response's row. Hover-only would fade the
   // table out from under the reader the moment the pointer left the message.
   const hoverOnly = !isLatestResponse && !isToolsExpanded;
@@ -190,8 +202,8 @@ const IncomingMsgActions = ({
               }
             />
           )}
-          {thumbButtons &&
-            thumbButtons.map(
+          {shownThumbs &&
+            shownThumbs.map(
               (button) =>
                 button && (
                   <FeedbackButton
@@ -267,14 +279,11 @@ const FeedbackButton = ({
   onClick: () => void;
   className?: string;
 }) => {
-  const icon = getFeedbackButtonIconWithTooltip(
-    button.id,
-    button.isPressed || false,
-  );
+  const sentiment = getFeedbackSentiment(button.id);
+  const icon = getFeedbackButtonIcon(button.id, button.isPressed || false);
 
   if (icon) {
-    const label =
-      button.id === "FEEDBACK_THUMBS_UP" ? "Good Response" : "Bad Response";
+    const label = sentiment === "up" ? "Good Response" : "Bad Response";
     return (
       <GooeyTooltip text={label}>
         <div className={clsx("gooey-feedback-button", "my-auto", className)}>
