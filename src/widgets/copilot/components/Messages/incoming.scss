@@ -112,3 +112,12 @@
   grid-auto-flow: row;
   gap: 12px 12px;
 }
+
+// Holds a UI tool's place while its inputs are still streaming in
+.gooey-ui-tool-skeleton {
+  height: 56px;
+  border-radius: 8px;
+  background: currentColor;
+  opacity: 0.08;
+  animation: gooeyTcPulse 1.4s ease-in-out infinite;
+}

@@ -16,6 +16,8 @@ export interface ToolCall {
   return_value: any;
   is_running: boolean;
   icon?: string;
+  // Registered UI component to draw this call with instead of a summary row
+  ui?: string;
 }
 
 // Housekeeping the agent does on its own behalf, not what a reader means by
@@ -234,6 +236,7 @@ export function extractToolCallsFromFinalPrompt(
         is_running: true,
         label: tc.label || tc.function.name || "",
         icon: tc.icon,
+        ui: tc.ui,
         run_url: "",
       };
     }

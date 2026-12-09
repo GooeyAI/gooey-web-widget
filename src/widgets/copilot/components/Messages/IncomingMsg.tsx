@@ -10,10 +10,12 @@ import GooeyTextResponse from "src/components/shared/Response";
 import { hasResponseText } from "src/components/shared/Response/responseParser";
 import ToolCalls, {
   UNCOUNTED_TOOL_NAMES,
+  type ToolCall,
   extractToolCallsFromFinalPrompt,
   getRunningToolsLabel,
 } from "src/components/shared/ToolCalls";
 import GooeyTooltip from "src/components/shared/Tooltip";
+import { UI_TOOLS, splitUIToolCalls } from "src/components/uiTools";
 import { useMessagesContext } from "src/contexts/hooks";
 import { isReplyStreaming } from "src/contexts/MessagesContext";
 import { ACTION_ICON_SIZE, MESSAGE_GUTTER } from "../constants";
@@ -349,7 +351,7 @@ const IncomingMsg = memo(
       output_video = [],
       references = [],
     } = props.data;
-    const { latestMessageIds } = useMessagesContext();
+    const { latestMessageIds, initializeQuery } = useMessagesContext();
     const isNewlyReceived = latestMessageIds?.has(props.id);
     const isAutoPlay = props.autoPlay === false ? false : isNewlyReceived;
     const audioTrack = output_audio[0];
@@ -361,17 +363,19 @@ const IncomingMsg = memo(
     // of characters on a run with any real tool output. `final_prompt` is a
     // fresh array per chunk (see useStreamingHandler), so this recomputes when
     // the prompt actually grows and not on unrelated re-renders.
-    const toolCalls = useMemo(
+    const { uiCalls, otherCalls } = useMemo(
       () =>
         // `FinalResponse` types final_prompt as `string | unknown[]`, so the
         // completed run can land a string here. Iterating one yields its
         // characters and quietly produces nothing; say so instead.
-        props?.showToolCalls && Array.isArray(props?.data?.final_prompt)
-          ? extractToolCallsFromFinalPrompt(props.data.final_prompt).filter(
-              (toolCall) => !UNCOUNTED_TOOL_NAMES.includes(toolCall.name),
-            )
-          : [],
-      [props?.showToolCalls, props?.data?.final_prompt],
+        splitUIToolCalls(
+          Array.isArray(props?.data?.final_prompt)
+            ? extractToolCallsFromFinalPrompt(props.data.final_prompt).filter(
+                (toolCall) => !UNCOUNTED_TOOL_NAMES.includes(toolCall.name),
+              )
+            : [],
+        ),
+      [props?.data?.final_prompt],
     );
     const { measuredSec } = useStreamTimer(isStreaming);
     // Owned here, not by ToolCalls: the summary changes parent when the run ends
@@ -400,6 +404,24 @@ const IncomingMsg = memo(
         props.revealInList?.(rootRef.current, summary);
       }
     };
+    // A UI call that can't be drawn (bad shape) falls back to a summary row,
+    // unless it may still be streaming in, when it holds a skeleton instead.
+    const inlineCalls: { toolCall: ToolCall; inputs: unknown }[] = [];
+    const fallbackCalls: ToolCall[] = [];
+    for (const toolCall of uiCalls) {
+      const inputs = UI_TOOLS[toolCall.ui!].parse(toolCall.inputs);
+      if (inputs !== null || toolCall.is_running || isStreaming) {
+        inlineCalls.push({ toolCall, inputs });
+      } else {
+        fallbackCalls.push(toolCall);
+      }
+    }
+    const toolCalls = props.showToolCalls
+      ? [...otherCalls, ...fallbackCalls]
+      : [];
+    const isInteractive = (props.isLatestResponse ?? true) && !isStreaming;
+    const sendMessage = (text: string) =>
+      initializeQuery?.({ input_prompt: text });
     const toolCallsSummary = (
       <ToolCalls
         toolCalls={toolCalls}
@@ -432,10 +454,33 @@ const IncomingMsg = memo(
             className={clsx(
               (hasText ||
                 isStreaming ||
+                inlineCalls.length > 0 ||
                 (toolCalls.length > 0 && !toolsOnActionRow)) &&
                 "gooey-incoming-bubble",
             )}
           >
+            {inlineCalls.map(({ toolCall, inputs }) => {
+              if (inputs === null) {
+                return (
+                  <div
+                    key={String(toolCall.id)}
+                    className="gooey-ui-tool-skeleton"
+                    aria-hidden="true"
+                  />
+                );
+              }
+              const { Component } = UI_TOOLS[toolCall.ui!];
+              return (
+                <Component
+                  key={String(toolCall.id)}
+                  inputs={inputs}
+                  returnValue={toolCall.return_value}
+                  isRunning={toolCall.is_running}
+                  isInteractive={isInteractive}
+                  sendMessage={sendMessage}
+                />
+              );
+            })}
             {/* No empty markdown container during the status-only phase: themes
                 give `.markdown` spacing, which would pad an empty bubble. */}
             {(!isStreaming || hasText) && (
