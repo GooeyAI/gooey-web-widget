@@ -48,6 +48,7 @@ const Responses = (props: any) => {
           showRunTime={config?.showRunTime || false}
           showToolCalls={config?.showToolCalls || false}
           isLatestResponse={id === props.latestResponseId}
+          isAnswered={props.isAnswered}
           revealInList={props.revealInList}
         />
       );
@@ -123,6 +124,8 @@ const Messages = () => {
           <Responses
             queue={beforeIds}
             data={data}
+            // everything before the last user message has a reply after it
+            isAnswered={lastUserIdx >= 0}
             latestResponseId={latestResponseId}
             revealInList={revealInList}
           />

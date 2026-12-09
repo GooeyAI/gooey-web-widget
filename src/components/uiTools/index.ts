@@ -10,31 +10,49 @@ export const UI_TOOLS: Record<string, UITool<any>> = {
   TodoList: todoListTool,
 };
 
-/**
- * Registered UI calls (the latest per `ui` only, in call order) apart from
- * everything else. A later call replaces an earlier one, e.g. an updated todo
- * list supersedes the last, so only one is drawn.
- */
 function isRegistered(ui: string | undefined): ui is string {
   // own keys only: a model-chosen "constructor" must not match Object.prototype
   return !!ui && Object.prototype.hasOwnProperty.call(UI_TOOLS, ui);
 }
 
+/**
+ * One call per registered `ui`, in call order: the latest drawable, else the
+ * latest. Keeps the last good todo list on screen while its next update streams.
+ */
 export function splitUIToolCalls(toolCalls: ToolCall[]): {
   uiCalls: ToolCall[];
   otherCalls: ToolCall[];
 } {
-  const latestByUI = new Map<string, ToolCall>();
+  const shownByUI = new Map<string, ToolCall>();
   const otherCalls: ToolCall[] = [];
   for (const toolCall of toolCalls) {
-    if (isRegistered(toolCall.ui)) {
-      latestByUI.set(toolCall.ui, toolCall);
-    } else {
+    if (!isRegistered(toolCall.ui)) {
       otherCalls.push(toolCall);
+      continue;
+    }
+    const shown = shownByUI.get(toolCall.ui);
+    if (!shown || isDrawable(toolCall) || !isDrawable(shown)) {
+      shownByUI.set(toolCall.ui, toolCall);
     }
   }
   const uiCalls = toolCalls.filter(
-    (toolCall) => !!toolCall.ui && latestByUI.get(toolCall.ui) === toolCall,
+    (toolCall) => !!toolCall.ui && shownByUI.get(toolCall.ui) === toolCall,
   );
   return { uiCalls, otherCalls };
+}
+
+function isDrawable(toolCall: ToolCall): boolean {
+  return (
+    !isErrorResult(toolCall.return_value) &&
+    UI_TOOLS[toolCall.ui!].parse(toolCall.inputs) !== null
+  );
+}
+
+// The server rejected the call's arguments, so the user never saw it.
+export function isErrorResult(returnValue: unknown): boolean {
+  return (
+    typeof returnValue === "object" &&
+    returnValue !== null &&
+    Object.prototype.hasOwnProperty.call(returnValue, "error")
+  );
 }

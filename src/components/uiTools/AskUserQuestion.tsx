@@ -65,7 +65,7 @@ function AskUserQuestion({
 
   const submit = () => {
     if (isLocked || !canSubmit) return;
-    sendMessage(
+    const sent = sendMessage(
       formatAnswers(
         questions,
         questions.map((question, index) =>
@@ -73,7 +73,7 @@ function AskUserQuestion({
         ),
       ),
     );
-    setSubmitted(true);
+    if (sent) setSubmitted(true);
   };
 
   return (

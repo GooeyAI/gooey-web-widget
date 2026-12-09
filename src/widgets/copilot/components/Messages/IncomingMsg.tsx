@@ -15,7 +15,11 @@ import ToolCalls, {
   getRunningToolsLabel,
 } from "src/components/shared/ToolCalls";
 import GooeyTooltip from "src/components/shared/Tooltip";
-import { UI_TOOLS, splitUIToolCalls } from "src/components/uiTools";
+import {
+  UI_TOOLS,
+  isErrorResult,
+  splitUIToolCalls,
+} from "src/components/uiTools";
 import { useMessagesContext } from "src/contexts/hooks";
 import { isReplyStreaming } from "src/contexts/MessagesContext";
 import { ACTION_ICON_SIZE, MESSAGE_GUTTER } from "../constants";
@@ -342,6 +346,8 @@ const IncomingMsg = memo(
     // card, whose container sets `pointer-events: none`, so a copy button
     // there could only be looked at.
     showActionRow?: boolean;
+    // a user message follows this response, so its question card is spent
+    isAnswered?: boolean;
     // from the message list; absent where there is no list to scroll
     revealInList?: (target: Element, keep: Element) => void;
   }) => {
@@ -404,13 +410,16 @@ const IncomingMsg = memo(
         props.revealInList?.(rootRef.current, summary);
       }
     };
-    // A UI call that can't be drawn (bad shape) falls back to a summary row,
-    // unless it may still be streaming in, when it holds a skeleton instead.
+    // A rejected or undrawable UI call falls back to a summary row; one that
+    // may still be streaming in holds a skeleton instead.
     const inlineCalls: { toolCall: ToolCall; inputs: unknown }[] = [];
     const fallbackCalls: ToolCall[] = [];
     for (const toolCall of uiCalls) {
       const inputs = UI_TOOLS[toolCall.ui!].parse(toolCall.inputs);
-      if (inputs !== null || toolCall.is_running || isStreaming) {
+      if (
+        !isErrorResult(toolCall.return_value) &&
+        (inputs !== null || isStreaming)
+      ) {
         inlineCalls.push({ toolCall, inputs });
       } else {
         fallbackCalls.push(toolCall);
@@ -419,9 +428,13 @@ const IncomingMsg = memo(
     const toolCalls = props.showToolCalls
       ? [...otherCalls, ...fallbackCalls]
       : [];
-    const isInteractive = (props.isLatestResponse ?? true) && !isStreaming;
-    const sendMessage = (text: string) =>
-      initializeQuery?.({ input_prompt: text });
+    const isInteractive =
+      (props.isLatestResponse ?? true) && !isStreaming && !props.isAnswered;
+    const sendMessage = (text: string) => {
+      if (!initializeQuery) return false;
+      initializeQuery({ input_prompt: text });
+      return true;
+    };
     const toolCallsSummary = (
       <ToolCalls
         toolCalls={toolCalls}
