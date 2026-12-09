@@ -1,0 +1,64 @@
+// Inherits the message's text color; the accent follows the deployment's brand.
+$todo-accent: var(--gooey-brand-primary, #0a1021);
+
+.gooey-todo-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 140%;
+}
+
+.gooey-todo-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.gooey-todo-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.gooey-todo-pending {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+}
+
+.gooey-todo-done {
+  color: $todo-accent;
+}
+
+.gooey-todo-item.is-completed .gooey-todo-text {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.gooey-todo-item.is-in-progress .gooey-todo-text {
+  font-weight: 600;
+}
+
+.gooey-todo-footer {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+// Visible to screen readers only: the status must not rest on the icon alone.
+.gooey-todo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
