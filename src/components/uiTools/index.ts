@@ -1,10 +1,12 @@
 import type { ToolCall } from "src/components/shared/ToolCalls";
+import { askUserQuestionTool } from "./AskUserQuestion";
 import { todoListTool } from "./TodoList";
 import type { UITool } from "./types";
 
 // Each tool's input type differs, so the map's value type can't be one UITool<I>.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const UI_TOOLS: Record<string, UITool<any>> = {
+  AskUserQuestion: askUserQuestionTool,
   TodoList: todoListTool,
 };
 

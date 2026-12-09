@@ -1,0 +1,80 @@
+// Inherits the message's text color; the accent follows the deployment's brand.
+$ask-accent: var(--gooey-brand-primary, #0a1021);
+
+.gooey-ask-card {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 140%;
+}
+
+.gooey-ask-question {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+
+.gooey-ask-chip {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  border: 1px solid $ask-accent;
+  border-radius: 999px;
+  color: $ask-accent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 150%;
+}
+
+.gooey-ask-text {
+  margin-bottom: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gooey-ask-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    margin: 2px 0 0;
+    accent-color: $ask-accent;
+  }
+}
+
+.gooey-ask-question:disabled .gooey-ask-option {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.gooey-ask-label {
+  overflow-wrap: anywhere;
+}
+
+.gooey-ask-description {
+  display: block;
+  font-size: 12px;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.gooey-ask-other-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.gooey-ask-actions {
+  display: flex;
+  justify-content: flex-end;
+}
