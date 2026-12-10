@@ -2,7 +2,6 @@
 $ask-accent: var(--gooey-brand-primary, #0a1021);
 
 .gooey-ask-card {
-  margin: 0 0 8px;
   font-size: 14px;
   line-height: 140%;
 }
@@ -14,9 +13,21 @@ $ask-accent: var(--gooey-brand-primary, #0a1021);
   border: none;
 }
 
+.gooey-ask-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.gooey-ask-progress {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
 .gooey-ask-chip {
   display: inline-block;
-  margin-bottom: 4px;
   padding: 1px 8px;
   border: 1px solid $ask-accent;
   border-radius: 999px;
@@ -46,11 +57,6 @@ $ask-accent: var(--gooey-brand-primary, #0a1021);
   }
 }
 
-.gooey-ask-question:disabled .gooey-ask-option {
-  cursor: default;
-  opacity: 0.6;
-}
-
 .gooey-ask-label {
   overflow-wrap: anywhere;
 }
@@ -77,4 +83,21 @@ $ask-accent: var(--gooey-brand-primary, #0a1021);
 .gooey-ask-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.gooey-ask-card.is-locked {
+  opacity: 0.7;
+}
+
+.gooey-ask-asked + .gooey-ask-asked {
+  margin-top: 8px;
+}
+
+.gooey-ask-asked .gooey-ask-chip {
+  margin-bottom: 4px;
+}
+
+.gooey-ask-asked .gooey-ask-text {
+  margin-bottom: 0;
 }

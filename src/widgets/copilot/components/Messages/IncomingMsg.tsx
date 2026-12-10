@@ -484,14 +484,15 @@ const IncomingMsg = memo(
               }
               const { Component } = UI_TOOLS[toolCall.ui!];
               return (
-                <Component
-                  key={String(toolCall.id)}
-                  inputs={inputs}
-                  returnValue={toolCall.return_value}
-                  isRunning={toolCall.is_running}
-                  isInteractive={isInteractive}
-                  sendMessage={sendMessage}
-                />
+                <div key={String(toolCall.id)} className="gooey-ui-tool-card">
+                  <Component
+                    inputs={inputs}
+                    returnValue={toolCall.return_value}
+                    isRunning={toolCall.is_running}
+                    isInteractive={isInteractive}
+                    sendMessage={sendMessage}
+                  />
+                </div>
               );
             })}
             {/* No empty markdown container during the status-only phase: themes

@@ -113,10 +113,18 @@
   gap: 12px 12px;
 }
 
+.gooey-ui-tool-card {
+  margin: 0 0 8px;
+  padding: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+}
+
 // Holds a UI tool's place while its inputs are still streaming in
 .gooey-ui-tool-skeleton {
+  margin: 0 0 8px;
   height: 56px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: currentColor;
   opacity: 0.08;
   animation: gooeyTcPulse 1.4s ease-in-out infinite;

@@ -52,19 +52,28 @@ function AskUserQuestion({
   const [choices, setChoices] = useState<Choice[]>(() =>
     questions.map(() => EMPTY_CHOICE),
   );
+  const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
-  const isLocked = !isInteractive || submitted;
+  if (!isInteractive || submitted) {
+    return <AskedQuestions questions={questions} />;
+  }
+
+  const current = Math.min(step, questions.length - 1);
+  const isLast = current === questions.length - 1;
+  const choice = choices[current] ?? EMPTY_CHOICE;
   const canSubmit = questions.every((_, index) =>
     isAnswered(choices[index] ?? EMPTY_CHOICE),
   );
 
-  const updateChoice = (index: number, choice: Choice) =>
+  const updateChoice = (next: Choice, advance: boolean) => {
     setChoices((prev) =>
-      questions.map((_, i) => (i === index ? choice : prev[i] ?? EMPTY_CHOICE)),
+      questions.map((_, i) => (i === current ? next : prev[i] ?? EMPTY_CHOICE)),
     );
+    if (advance && !isLast) setStep(current + 1);
+  };
 
   const submit = () => {
-    if (isLocked || !canSubmit) return;
+    if (!canSubmit) return;
     const sent = sendMessage(
       formatAnswers(
         questions,
@@ -78,24 +87,37 @@ function AskUserQuestion({
 
   return (
     <div className="gooey-ask-card">
-      {questions.map((question, index) => (
-        <QuestionField
-          // order is the only identity a question has; the card is replaced whole
-          key={index}
-          name={`${cardId}-q${index}`}
-          question={question}
-          choice={isLocked ? EMPTY_CHOICE : (choices[index] ?? EMPTY_CHOICE)}
-          isLocked={isLocked}
-          onChange={(choice) => updateChoice(index, choice)}
-        />
-      ))}
-      {!isLocked && (
-        <div className="gooey-ask-actions">
+      <QuestionField
+        // a fresh field per step, so the Other box never keeps the previous text
+        key={current}
+        name={`${cardId}-q${current}`}
+        question={questions[current]}
+        progress={
+          questions.length > 1 ? `${current + 1} of ${questions.length}` : ""
+        }
+        choice={choice}
+        onChange={updateChoice}
+      />
+      <div className="gooey-ask-actions">
+        {current > 0 && (
+          <Button variant="text" onClick={() => setStep(current - 1)}>
+            Back
+          </Button>
+        )}
+        {isLast ? (
           <Button variant="filled" onClick={submit} disabled={!canSubmit}>
             Submit
           </Button>
-        </div>
-      )}
+        ) : (
+          <Button
+            variant="filled"
+            onClick={() => setStep(current + 1)}
+            disabled={!isAnswered(choice)}
+          >
+            Next
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -103,15 +125,16 @@ function AskUserQuestion({
 function QuestionField({
   name,
   question,
+  progress,
   choice,
-  isLocked,
   onChange,
 }: {
   name: string;
   question: Question;
+  progress: string;
   choice: Choice;
-  isLocked: boolean;
-  onChange: (choice: Choice) => void;
+  // advance: a single-select pick answers the question, so move to the next one
+  onChange: (choice: Choice, advance: boolean) => void;
 }) {
   const isMulti = question.multi_select === true;
   const inputType = isMulti ? "checkbox" : "radio";
@@ -119,41 +142,43 @@ function QuestionField({
 
   const toggleOption = (index: number) => {
     if (!isMulti) {
-      onChange({ ...choice, selected: [index], isOtherChosen: false });
+      onChange({ ...choice, selected: [index], isOtherChosen: false }, true);
       return;
     }
     const selected = choice.selected.includes(index)
       ? choice.selected.filter((i) => i !== index)
       : [...choice.selected, index];
-    onChange({ ...choice, selected });
+    onChange({ ...choice, selected }, false);
   };
 
   const toggleOther = () => {
     if (!isMulti) {
-      onChange({ ...choice, selected: [], isOtherChosen: true });
+      onChange({ ...choice, selected: [], isOtherChosen: true }, false);
       return;
     }
-    onChange({ ...choice, isOtherChosen: !choice.isOtherChosen });
+    onChange({ ...choice, isOtherChosen: !choice.isOtherChosen }, false);
   };
 
   // Typing picks Other, which clears the options for a single-select question.
   const typeOther = (otherText: string) =>
-    onChange({
-      selected: isMulti ? choice.selected : [],
-      isOtherChosen: true,
-      otherText,
-    });
+    onChange(
+      {
+        selected: isMulti ? choice.selected : [],
+        isOtherChosen: true,
+        otherText,
+      },
+      false,
+    );
 
   return (
-    <fieldset
-      className="gooey-ask-question"
-      disabled={isLocked}
-      aria-labelledby={legendId}
-    >
+    <fieldset className="gooey-ask-question" aria-labelledby={legendId}>
       <div id={legendId}>
-        {question.header && (
-          <span className="gooey-ask-chip">{question.header}</span>
-        )}
+        <div className="gooey-ask-heading">
+          {question.header && (
+            <span className="gooey-ask-chip">{question.header}</span>
+          )}
+          {progress && <span className="gooey-ask-progress">{progress}</span>}
+        </div>
         <div className="gooey-ask-text">{question.question}</div>
       </div>
       {question.options.map((option, index) => (
@@ -183,18 +208,32 @@ function QuestionField({
         />
         <span className="gooey-ask-label">Other</span>
       </label>
-      {!isLocked && (
-        <input
-          type="text"
-          className="gooey-ask-other-input"
-          aria-label={`Other answer: ${question.question}`}
-          placeholder="Type your answer"
-          maxLength={MAX_TEXT_LENGTH}
-          value={choice.otherText}
-          onChange={(event) => typeOther(event.target.value)}
-        />
-      )}
+      <input
+        type="text"
+        className="gooey-ask-other-input"
+        aria-label={`Other answer: ${question.question}`}
+        placeholder="Type your answer"
+        maxLength={MAX_TEXT_LENGTH}
+        value={choice.otherText}
+        onChange={(event) => typeOther(event.target.value)}
+      />
     </fieldset>
+  );
+}
+
+// Answered or older cards: the answers are in the user's next message.
+function AskedQuestions({ questions }: { questions: Question[] }) {
+  return (
+    <div className="gooey-ask-card is-locked">
+      {questions.map((question, index) => (
+        <div key={index} className="gooey-ask-asked">
+          {question.header && (
+            <span className="gooey-ask-chip">{question.header}</span>
+          )}
+          <div className="gooey-ask-text">{question.question}</div>
+        </div>
+      ))}
+    </div>
   );
 }
 
