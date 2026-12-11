@@ -67,6 +67,14 @@
   overflow-wrap: anywhere;
 }
 
+.gooey-ask-question-description {
+  margin-top: var(--gooey-space-1);
+  color: var(--gooey-text-secondary);
+  font-size: var(--gooey-text-md);
+  line-height: var(--gooey-leading-normal);
+  overflow-wrap: anywhere;
+}
+
 .gooey-ask-options {
   display: flex;
   flex-direction: column;
@@ -237,5 +245,44 @@
   ol {
     padding-left: var(--gooey-space-5);
     list-style: decimal;
+  }
+}
+
+// Skeleton bars sized like the parts they stand in for
+.gooey-ask-placeholder {
+  .gooey-ask-steps .gooey-skeleton-bar {
+    width: 64px;
+    height: 26px;
+    border-radius: var(--gooey-radius-xs);
+  }
+
+  .gooey-ask-body > .gooey-skeleton-bar {
+    display: block;
+    width: 60%;
+    height: 16px;
+  }
+
+  .gooey-ask-footer .gooey-skeleton-bar {
+    width: 56px;
+    height: var(--gooey-control-height-small);
+    border-radius: var(--gooey-radius-tiny);
+  }
+}
+
+.gooey-ask-placeholder-option {
+  display: flex;
+  align-items: center;
+  gap: var(--gooey-space-3);
+  padding: 10px var(--gooey-space-3);
+
+  .gooey-skeleton-bar:first-child {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+  }
+
+  .gooey-skeleton-bar:last-child {
+    width: 50%;
   }
 }

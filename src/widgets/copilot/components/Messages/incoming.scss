@@ -120,7 +120,11 @@
   border: 1px solid var(--gooey-line-default);
   border-radius: var(--gooey-radius-md);
   background: var(--gooey-bg-page);
-  box-shadow: var(--gooey-shadow-floating);
+  animation: gooeyTcRise 200ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 // UI tool cards, drawn after the reply's text and status line
@@ -131,15 +135,4 @@
 // Hidden the moment a card is answered, before the reply that replaces it
 .gooey-ui-tool-card:empty {
   display: none;
-}
-
-// Holds a UI tool's place while its inputs are still streaming in. A pale fill,
-// not a faded colour: the pulse animates opacity, so it would undo the fade.
-.gooey-ui-tool-skeleton {
-  margin: 0 0 var(--gooey-space-2);
-  height: 56px;
-  border: 1px solid var(--gooey-line-soft);
-  border-radius: var(--gooey-radius-md);
-  background: var(--gooey-bg-panel);
-  animation: gooeyTcPulse 1.4s ease-in-out infinite;
 }

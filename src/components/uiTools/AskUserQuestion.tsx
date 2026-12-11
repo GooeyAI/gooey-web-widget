@@ -21,6 +21,7 @@ interface Option {
 
 interface Question {
   question: string;
+  description?: string;
   header: string;
   multi_select?: boolean;
   options: Option[];
@@ -45,7 +46,7 @@ const EMPTY_CHOICE: Choice = {
 
 function AskUserQuestion({
   inputs,
-  isInteractive,
+  state,
   sendMessage,
 }: UIToolProps<AskUserQuestionInputs>) {
   const { questions } = inputs;
@@ -67,7 +68,7 @@ function AskUserQuestion({
     cardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [step, choices]);
   // the message draws an answered card only when the reply has no text
-  if (!isInteractive) return <AskedQuestions questions={questions} />;
+  if (state === "closed") return <AskedQuestions questions={questions} />;
   if (submitted) return null;
 
   const current = Math.min(step, questions.length - 1);
@@ -76,7 +77,7 @@ function AskUserQuestion({
   const answered = questions.map((_, index) =>
     isAnswered(choices[index] ?? EMPTY_CHOICE),
   );
-  const canSubmit = answered.every(Boolean);
+  const canSubmit = state === "open" && answered.every(Boolean);
 
   const updateChoice = (next: Choice, advance: boolean) => {
     setChoices((prev) =>
@@ -179,6 +180,7 @@ function QuestionField({
   const isMulti = question.multi_select === true;
   const inputType = isMulti ? "checkbox" : "radio";
   const legendId = `${name}-legend`;
+  const descriptionId = `${name}-description`;
 
   const toggleOption = (index: number) => {
     if (!isMulti) {
@@ -211,10 +213,19 @@ function QuestionField({
     );
 
   return (
-    <fieldset className="gooey-ask-body" aria-labelledby={legendId}>
+    <fieldset
+      className="gooey-ask-body"
+      aria-labelledby={legendId}
+      aria-describedby={question.description ? descriptionId : undefined}
+    >
       <div id={legendId} className="gooey-ask-text">
         {question.question}
       </div>
+      {question.description && (
+        <div id={descriptionId} className="gooey-ask-question-description">
+          {question.description}
+        </div>
+      )}
       <div className="gooey-ask-options">
         {question.options.map((option, index) => (
           <OptionRow
@@ -337,10 +348,8 @@ function parse(inputs: unknown): AskUserQuestionInputs | null {
 
 function parseQuestion(item: unknown): Question | null {
   if (typeof item !== "object" || item === null) return null;
-  const { question, header, multi_select, options } = item as Record<
-    string,
-    unknown
-  >;
+  const { question, description, header, multi_select, options } =
+    item as Record<string, unknown>;
   if (typeof question !== "string" || !question.trim()) return null;
   if (!Array.isArray(options)) return null;
   const parsedOptions = options
@@ -350,6 +359,10 @@ function parseQuestion(item: unknown): Question | null {
   if (parsedOptions.length < MIN_OPTIONS) return null;
   return {
     question: question.slice(0, MAX_TEXT_LENGTH),
+    description:
+      typeof description === "string" && description.trim()
+        ? description.slice(0, MAX_TEXT_LENGTH)
+        : undefined,
     // a missing header only costs the chip, so keep the question
     header:
       typeof header === "string" ? header.slice(0, MAX_HEADER_LENGTH) : "",
@@ -369,8 +382,42 @@ function parseOption(item: unknown): Option | null {
   return option;
 }
 
+// The card's own layout in skeleton bars: tabs, question, options, button.
+function AskUserQuestionPlaceholder() {
+  return (
+    <div
+      className="gooey-ask-card gooey-ask-placeholder"
+      aria-busy="true"
+      aria-label="Loading questions"
+    >
+      <div className="gooey-ask-header">
+        <div className="gooey-ask-steps">
+          <span className="gooey-skeleton-bar" />
+          <span className="gooey-skeleton-bar" />
+          <span className="gooey-skeleton-bar" />
+        </div>
+      </div>
+      <div className="gooey-ask-body">
+        <span className="gooey-skeleton-bar" />
+        <div className="gooey-ask-options">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="gooey-ask-placeholder-option">
+              <span className="gooey-skeleton-bar" />
+              <span className="gooey-skeleton-bar" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="gooey-ask-footer">
+        <span className="gooey-skeleton-bar" />
+      </div>
+    </div>
+  );
+}
+
 export const askUserQuestionTool: UITool<AskUserQuestionInputs> = {
   parse,
   Component: AskUserQuestion,
+  Placeholder: AskUserQuestionPlaceholder,
   shows: "until-answered",
 };

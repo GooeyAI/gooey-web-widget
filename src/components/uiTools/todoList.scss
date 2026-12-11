@@ -1,8 +1,17 @@
-// Built to match the question card (askUserQuestion.scss): same header, rule and
-// 18px boxes, from the tokens in src/css/_tokens.scss.
+// Built to match the question card (askUserQuestion.scss): same rows and 18px
+// boxes, from the tokens in src/css/_tokens.scss.
 
 .gooey-todo-card {
   color: var(--gooey-text-primary);
+}
+
+// Lines up with the markers: list padding + row padding
+.gooey-todo-title {
+  margin: 0;
+  padding: var(--gooey-space-4) var(--gooey-space-5) 0;
+  font-size: var(--gooey-text-md);
+  line-height: var(--gooey-leading-normal);
+  overflow-wrap: anywhere;
 }
 
 .gooey-todo-list {

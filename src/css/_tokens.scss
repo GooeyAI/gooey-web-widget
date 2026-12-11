@@ -9,7 +9,6 @@
 
   // Surfaces
   --gooey-bg-page: #fffefd;
-  --gooey-bg-surface: #fbfaf8;
   --gooey-bg-panel: #f7f5f2;
   --gooey-bg-selected: #eae7e3;
   --gooey-bg-inverse: #0a1021;
@@ -24,7 +23,6 @@
   --gooey-action-on-primary: #fffefd;
 
   // Space
-  --gooey-space-0: 0px;
   --gooey-space-1: 4px;
   --gooey-space-2: 8px;
   --gooey-space-3: 12px;
@@ -42,11 +40,9 @@
   --gooey-text-base: 16px;
   --gooey-leading-tight: 1.2;
   --gooey-leading-normal: 1.5;
-  --gooey-weight-regular: 400;
   --gooey-weight-medium: 500;
   --gooey-weight-semibold: 600;
 
-  // Controls and elevation
+  // Controls
   --gooey-control-height-small: 28px;
-  --gooey-shadow-floating: 0 2px 4px rgb(0 0 0 / 8%);
 }

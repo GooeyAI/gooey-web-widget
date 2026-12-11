@@ -410,35 +410,37 @@ const IncomingMsg = memo(
         props.revealInList?.(rootRef.current, summary);
       }
     };
-    // A rejected or undrawable UI call falls back to a summary row; one that
-    // may still be streaming in holds a skeleton instead.
+    // A rejected or undrawable UI call falls back to a summary row; one still
+    // streaming in draws its tool's placeholder, if any, until its inputs parse.
     const cardCalls: {
       toolCall: ToolCall;
       inputs: unknown;
-      isAnswered: boolean;
+      isAskedList: boolean;
     }[] = [];
     const fallbackCalls: ToolCall[] = [];
     const isInteractive =
       (props.isLatestResponse ?? true) && !isStreaming && !props.isAnswered;
+    const cardState = isStreaming
+      ? "pending"
+      : isInteractive
+        ? "open"
+        : "closed";
     for (const toolCall of uiCalls) {
-      const { shows, parse } = UI_TOOLS[toolCall.ui!];
-      // A question card takes input until answered; then it leaves only a list
-      // of what was asked, and only when the reply has no text of its own.
-      const isAnswered =
-        shows === "until-answered" && !isInteractive && !isStreaming;
-      if (isAnswered && hasText) continue;
+      const { shows, parse, Placeholder } = UI_TOOLS[toolCall.ui!];
+      // A closed question card leaves only a list of what was asked, and only
+      // when the reply has no text of its own.
+      const isAskedList = shows === "until-answered" && cardState === "closed";
+      if (isAskedList && hasText) continue;
       if (shows === "while-streaming" && !isStreaming) continue;
-      const inputs =
-        shows === "until-answered" && isStreaming
-          ? null
-          : parse(toolCall.inputs);
-      if (
-        !isErrorResult(toolCall.return_value) &&
-        (inputs !== null || isStreaming)
-      ) {
-        cardCalls.push({ toolCall, inputs, isAnswered });
-      } else {
+      const inputs = parse(toolCall.inputs);
+      if (isErrorResult(toolCall.return_value)) {
         fallbackCalls.push(toolCall);
+      } else if (inputs !== null) {
+        cardCalls.push({ toolCall, inputs, isAskedList });
+      } else if (!isStreaming) {
+        fallbackCalls.push(toolCall);
+      } else if (Placeholder) {
+        cardCalls.push({ toolCall, inputs, isAskedList });
       }
     }
     const toolCalls = props.showToolCalls
@@ -452,32 +454,35 @@ const IncomingMsg = memo(
     const renderCard = ({
       toolCall,
       inputs,
-      isAnswered,
+      isAskedList,
     }: {
       toolCall: ToolCall;
       inputs: unknown;
-      isAnswered: boolean;
+      isAskedList: boolean;
     }) => {
-      if (inputs === null) {
+      const { Component, Placeholder } = UI_TOOLS[toolCall.ui!];
+      // Keyed by tool, not call: each todo update is a new call, and a new key
+      // would remount the card and replay its entrance.
+      if (inputs === null && Placeholder) {
         return (
           <div
-            key={String(toolCall.id)}
-            className="gooey-ui-tool-skeleton"
-            aria-hidden="true"
-          />
+            key={`${toolCall.ui}:placeholder`}
+            className="gooey-ui-tool-card"
+          >
+            <Placeholder />
+          </div>
         );
       }
-      const { Component } = UI_TOOLS[toolCall.ui!];
       return (
         <div
-          key={String(toolCall.id)}
-          className={isAnswered ? undefined : "gooey-ui-tool-card"}
+          key={toolCall.ui}
+          className={isAskedList ? undefined : "gooey-ui-tool-card"}
         >
           <Component
             inputs={inputs}
             returnValue={toolCall.return_value}
             isRunning={toolCall.is_running}
-            isInteractive={isInteractive}
+            state={cardState}
             sendMessage={sendMessage}
           />
         </div>

@@ -19,6 +19,7 @@ interface Todo {
 }
 
 interface TodoListInputs {
+  title?: string;
   todos: Todo[];
 }
 
@@ -55,9 +56,13 @@ function parseTodo(item: unknown): Todo | null {
 // Runs on every render, so it must stay cheap and never throw.
 function parse(inputs: unknown): TodoListInputs | null {
   if (typeof inputs !== "object" || inputs === null) return null;
-  const { todos } = inputs as Record<string, unknown>;
+  const { title, todos } = inputs as Record<string, unknown>;
   if (!Array.isArray(todos)) return null;
   return {
+    title:
+      typeof title === "string" && title.trim()
+        ? title.slice(0, MAX_TEXT_LENGTH)
+        : undefined,
     todos: todos
       .slice(0, MAX_TODOS)
       .map(parseTodo)
@@ -78,12 +83,12 @@ function TodoMarker({ status }: { status: TodoStatus }) {
 }
 
 function TodoList({ inputs }: UIToolProps<TodoListInputs>) {
-  const { todos } = inputs;
+  const { title, todos } = inputs;
   if (todos.length === 0) return null;
   return (
     <div className="gooey-todo-card">
-      {/* no visible title: the label keeps the list named for screen readers */}
-      <ul className="gooey-todo-list" aria-label="To-do">
+      {title && <p className="gooey-todo-title">{title}</p>}
+      <ul className="gooey-todo-list" aria-label={title ?? "To-do"}>
         {todos.map((todo, index) => (
           <li
             // order is the only identity a todo has; the list is replaced whole
