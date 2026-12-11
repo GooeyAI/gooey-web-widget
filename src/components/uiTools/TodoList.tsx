@@ -3,18 +3,16 @@ import { addInlineStyle } from "src/addStyles";
 import checkIcon from "src/assets/figma/check.svg";
 import SpinLoader from "src/components/shared/SpinLoader";
 import style from "./todoList.scss?inline";
-import type { UITool, UIToolProps } from "./types";
+import { MAX_TEXT_LENGTH, type UITool, type UIToolProps } from "./types";
 
 addInlineStyle(style);
 
 const MAX_TODOS = 20;
-const MAX_TEXT_LENGTH = 200;
 
 type TodoStatus = "pending" | "in_progress" | "completed";
 
 interface Todo {
   content: string;
-  active_form: string;
   status: TodoStatus;
 }
 
@@ -38,19 +36,9 @@ function isStatus(value: unknown): value is TodoStatus {
 
 function parseTodo(item: unknown): Todo | null {
   if (typeof item !== "object" || item === null) return null;
-  const { content, active_form, status } = item as Record<string, unknown>;
-  if (
-    typeof content !== "string" ||
-    typeof active_form !== "string" ||
-    !isStatus(status)
-  ) {
-    return null;
-  }
-  return {
-    content: content.slice(0, MAX_TEXT_LENGTH),
-    active_form: active_form.slice(0, MAX_TEXT_LENGTH),
-    status,
-  };
+  const { content, status } = item as Record<string, unknown>;
+  if (typeof content !== "string" || !isStatus(status)) return null;
+  return { content: content.slice(0, MAX_TEXT_LENGTH), status };
 }
 
 // Runs on every render, so it must stay cheap and never throw.
@@ -104,9 +92,7 @@ function TodoList({ inputs }: UIToolProps<TodoListInputs>) {
             <span className="gooey-todo-sr">
               {STATUS_LABELS[todo.status]}:{" "}
             </span>
-            <span className="gooey-todo-text">
-              {todo.status === "in_progress" ? todo.active_form : todo.content}
-            </span>
+            <span className="gooey-todo-text">{todo.content}</span>
           </li>
         ))}
       </ul>

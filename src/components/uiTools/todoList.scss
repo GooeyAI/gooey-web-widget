@@ -60,21 +60,33 @@
   }
 }
 
+// Done and upcoming steps stay small, so the running one stands out; a step
+// eases between sizes as its status changes. Every size gets the largest
+// size's line height, so a row keeps its height as its text grows or shrinks.
 .gooey-todo-text {
   min-width: 0;
-  font-size: var(--gooey-text-md);
+  font-size: var(--gooey-text-xs);
   font-weight: var(--gooey-weight-medium);
-  line-height: var(--gooey-leading-tight);
+  line-height: calc(var(--gooey-text-base) * var(--gooey-leading-tight));
   overflow-wrap: anywhere;
+  transition:
+    font-size 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .gooey-todo-item.is-completed .gooey-todo-text {
   color: var(--gooey-text-tertiary);
-  text-decoration: line-through;
 }
 
 .gooey-todo-item.is-in-progress .gooey-todo-text {
+  font-size: var(--gooey-text-base);
   font-weight: var(--gooey-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-todo-text {
+    transition: none;
+  }
 }
 
 // Visible to screen readers only: the status must not rest on the icon alone.
