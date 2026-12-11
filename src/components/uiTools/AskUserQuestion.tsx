@@ -4,7 +4,7 @@ import Button from "src/components/shared/Buttons/Button";
 import checkIcon from "src/assets/figma/check.svg";
 import { formatAnswers } from "./formatAnswers";
 import style from "./askUserQuestion.scss?inline";
-import type { UITool, UIToolProps } from "./types";
+import { MAX_TEXT_LENGTH, type UITool, type UIToolProps } from "./types";
 
 addInlineStyle(style);
 
@@ -12,7 +12,6 @@ const MAX_QUESTIONS = 4;
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 4;
 const MAX_HEADER_LENGTH = 12;
-const MAX_TEXT_LENGTH = 200;
 
 interface Option {
   label: string;

@@ -1,5 +1,8 @@
 import type { FC } from "react";
 
+// The server's Text200: the longest text a card's arguments carry
+export const MAX_TEXT_LENGTH = 200;
+
 export interface UIToolProps<I> {
   inputs: I;
   returnValue: unknown;

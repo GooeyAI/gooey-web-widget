@@ -1,5 +1,6 @@
 import type { ToolCall } from "src/components/shared/ToolCalls";
 import { askUserQuestionTool } from "./AskUserQuestion";
+import { nextStepTool } from "./NextStep";
 import { todoListTool } from "./TodoList";
 import type { UITool } from "./types";
 
@@ -7,6 +8,7 @@ import type { UITool } from "./types";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const UI_TOOLS: Record<string, UITool<any>> = {
   AskUserQuestion: askUserQuestionTool,
+  NextStep: nextStepTool,
   TodoList: todoListTool,
 };
 

@@ -1,0 +1,41 @@
+// The question card's look (askUserQuestion.scss) laid out as one summary,
+// one question and a row of actions; values come from src/css/_tokens.scss.
+
+.gooey-next-step-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gooey-space-2);
+  padding: var(--gooey-space-4) var(--gooey-space-3) var(--gooey-space-4)
+    var(--gooey-space-5);
+}
+
+.gooey-next-step-text {
+  flex: 1;
+  min-width: 0;
+}
+
+// the question's description style, set above the question instead of below
+.gooey-next-step .gooey-next-step-summary {
+  margin: 0 0 var(--gooey-space-3);
+}
+
+.gooey-next-step-close {
+  flex: none;
+  color: var(--gooey-text-tertiary);
+}
+
+.gooey-next-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gooey-space-2);
+  padding: 0 var(--gooey-space-5) var(--gooey-space-4);
+
+  // the alternatives read as buttons next to the dark primary
+  .gooey-ask-button:not(.is-primary) {
+    background: var(--gooey-bg-panel);
+
+    &:hover:not(:disabled) {
+      background: var(--gooey-bg-selected);
+    }
+  }
+}

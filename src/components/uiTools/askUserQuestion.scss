@@ -189,17 +189,20 @@
   gap: var(--gooey-space-2);
   padding: 10px var(--gooey-space-3) 10px var(--gooey-space-4);
   border-top: 1px solid var(--gooey-line-soft);
+
+  // Back sits left, Next and Submit right
+  > .gooey-ask-button:not(.is-primary) {
+    margin-right: auto;
+  }
 }
 
-// Figma's Button, size=small: 28px tall, no vertical padding
+// Medium buttons, so the actions read as the card's main controls
 .gooey-ask-card .gooey-ask-button {
-  height: var(--gooey-control-height-small);
-  margin-right: auto;
-  padding: 0 var(--gooey-space-2);
+  height: var(--gooey-control-height-medium);
+  padding: 0 var(--gooey-space-3);
   border: none;
-  border-radius: var(--gooey-radius-tiny);
   color: var(--gooey-text-primary);
-  font-size: var(--gooey-text-xs);
+  font-size: var(--gooey-text-md);
   font-weight: var(--gooey-weight-medium);
   line-height: var(--gooey-leading-tight);
 
@@ -214,8 +217,11 @@
     background: var(--gooey-bg-panel);
   }
 
+  &:disabled {
+    opacity: 0.5;
+  }
+
   &.is-primary {
-    margin-right: 0;
     background: var(--gooey-action-primary);
     color: var(--gooey-action-on-primary);
 
@@ -223,11 +229,11 @@
       background: var(--gooey-action-primary);
       opacity: 0.85;
     }
-  }
 
-  &:disabled {
-    opacity: 0.5;
-    color: var(--gooey-action-on-primary) !important;
+    // the shared button reset greys disabled labels; keep this one white
+    &:disabled {
+      color: var(--gooey-action-on-primary) !important;
+    }
   }
 }
 
@@ -263,9 +269,9 @@
   }
 
   .gooey-ask-footer .gooey-skeleton-bar {
-    width: 56px;
-    height: var(--gooey-control-height-small);
-    border-radius: var(--gooey-radius-tiny);
+    width: 64px;
+    height: var(--gooey-control-height-medium);
+    border-radius: var(--gooey-radius-xs);
   }
 }
 
