@@ -1,0 +1,52 @@
+// Gooey design tokens, named as in the Gooey Figma library's variables (Light mode).
+// Defined on the widget root so they reach every component inside the shadow root.
+.gooey-embed-container {
+  // Text and icons
+  --gooey-text-primary: #0a1021;
+  --gooey-text-secondary: #565a66;
+  --gooey-text-tertiary: #717580;
+  --gooey-text-inverse: #fffefd;
+
+  // Surfaces
+  --gooey-bg-page: #fffefd;
+  --gooey-bg-surface: #fbfaf8;
+  --gooey-bg-panel: #f7f5f2;
+  --gooey-bg-selected: #eae7e3;
+  --gooey-bg-inverse: #0a1021;
+
+  // Lines
+  --gooey-line-soft: #e0e1e5;
+  --gooey-line-default: #d1d3d9;
+  --gooey-line-strong: #8c8f99;
+
+  // Actions: the primary follows a deployment's brand colour when it sets one
+  --gooey-action-primary: var(--gooey-brand-primary, #0a1021);
+  --gooey-action-on-primary: #fffefd;
+
+  // Space
+  --gooey-space-0: 0px;
+  --gooey-space-1: 4px;
+  --gooey-space-2: 8px;
+  --gooey-space-3: 12px;
+  --gooey-space-4: 16px;
+  --gooey-space-5: 20px;
+
+  // Radius
+  --gooey-radius-tiny: 4px;
+  --gooey-radius-xs: 8px;
+  --gooey-radius-md: 16px;
+
+  // Type: sizes, line heights and weights of the library's text styles
+  --gooey-text-xs: 12px;
+  --gooey-text-md: 14px;
+  --gooey-text-base: 16px;
+  --gooey-leading-tight: 1.2;
+  --gooey-leading-normal: 1.5;
+  --gooey-weight-regular: 400;
+  --gooey-weight-medium: 500;
+  --gooey-weight-semibold: 600;
+
+  // Controls and elevation
+  --gooey-control-height-small: 28px;
+  --gooey-shadow-floating: 0 2px 4px rgb(0 0 0 / 8%);
+}

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { addInlineStyle } from "src/addStyles";
-import IconCheck from "src/assets/SvgIcons/IconCheck";
+import checkIcon from "src/assets/figma/check.svg";
 import SpinLoader from "src/components/shared/SpinLoader";
 import style from "./todoList.scss?inline";
 import type { UITool, UIToolProps } from "./types";
@@ -66,24 +66,24 @@ function parse(inputs: unknown): TodoListInputs | null {
 }
 
 function TodoMarker({ status }: { status: TodoStatus }) {
-  if (status === "in_progress") return <SpinLoader size={12} />;
+  if (status === "in_progress") return <SpinLoader size={14} />;
   if (status === "completed") {
     return (
-      <span className="gooey-todo-done">
-        <IconCheck size={14} />
+      <span className="gooey-todo-box is-done">
+        <img src={checkIcon} width={12} height={12} alt="" />
       </span>
     );
   }
-  return <span className="gooey-todo-pending" />;
+  return <span className="gooey-todo-box" />;
 }
 
 function TodoList({ inputs }: UIToolProps<TodoListInputs>) {
   const { todos } = inputs;
   if (todos.length === 0) return null;
-  const doneCount = todos.filter((todo) => todo.status === "completed").length;
   return (
-    <div>
-      <ul className="gooey-todo-list">
+    <div className="gooey-todo-card">
+      {/* no visible title: the label keeps the list named for screen readers */}
+      <ul className="gooey-todo-list" aria-label="To-do">
         {todos.map((todo, index) => (
           <li
             // order is the only identity a todo has; the list is replaced whole
@@ -105,9 +105,6 @@ function TodoList({ inputs }: UIToolProps<TodoListInputs>) {
           </li>
         ))}
       </ul>
-      <div className="gooey-todo-footer">
-        {doneCount} of {todos.length} done
-      </div>
     </div>
   );
 }
@@ -115,4 +112,5 @@ function TodoList({ inputs }: UIToolProps<TodoListInputs>) {
 export const todoListTool: UITool<TodoListInputs> = {
   parse,
   Component: TodoList,
+  shows: "while-streaming",
 };

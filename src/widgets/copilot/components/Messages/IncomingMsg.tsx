@@ -412,15 +412,31 @@ const IncomingMsg = memo(
     };
     // A rejected or undrawable UI call falls back to a summary row; one that
     // may still be streaming in holds a skeleton instead.
-    const inlineCalls: { toolCall: ToolCall; inputs: unknown }[] = [];
+    const cardCalls: {
+      toolCall: ToolCall;
+      inputs: unknown;
+      isAnswered: boolean;
+    }[] = [];
     const fallbackCalls: ToolCall[] = [];
+    const isInteractive =
+      (props.isLatestResponse ?? true) && !isStreaming && !props.isAnswered;
     for (const toolCall of uiCalls) {
-      const inputs = UI_TOOLS[toolCall.ui!].parse(toolCall.inputs);
+      const { shows, parse } = UI_TOOLS[toolCall.ui!];
+      // A question card takes input until answered; then it leaves only a list
+      // of what was asked, and only when the reply has no text of its own.
+      const isAnswered =
+        shows === "until-answered" && !isInteractive && !isStreaming;
+      if (isAnswered && hasText) continue;
+      if (shows === "while-streaming" && !isStreaming) continue;
+      const inputs =
+        shows === "until-answered" && isStreaming
+          ? null
+          : parse(toolCall.inputs);
       if (
         !isErrorResult(toolCall.return_value) &&
         (inputs !== null || isStreaming)
       ) {
-        inlineCalls.push({ toolCall, inputs });
+        cardCalls.push({ toolCall, inputs, isAnswered });
       } else {
         fallbackCalls.push(toolCall);
       }
@@ -428,12 +444,44 @@ const IncomingMsg = memo(
     const toolCalls = props.showToolCalls
       ? [...otherCalls, ...fallbackCalls]
       : [];
-    const isInteractive =
-      (props.isLatestResponse ?? true) && !isStreaming && !props.isAnswered;
     const sendMessage = (text: string) => {
       if (!initializeQuery) return false;
       initializeQuery({ input_prompt: text });
       return true;
+    };
+    const renderCard = ({
+      toolCall,
+      inputs,
+      isAnswered,
+    }: {
+      toolCall: ToolCall;
+      inputs: unknown;
+      isAnswered: boolean;
+    }) => {
+      if (inputs === null) {
+        return (
+          <div
+            key={String(toolCall.id)}
+            className="gooey-ui-tool-skeleton"
+            aria-hidden="true"
+          />
+        );
+      }
+      const { Component } = UI_TOOLS[toolCall.ui!];
+      return (
+        <div
+          key={String(toolCall.id)}
+          className={isAnswered ? undefined : "gooey-ui-tool-card"}
+        >
+          <Component
+            inputs={inputs}
+            returnValue={toolCall.return_value}
+            isRunning={toolCall.is_running}
+            isInteractive={isInteractive}
+            sendMessage={sendMessage}
+          />
+        </div>
+      );
     };
     const toolCallsSummary = (
       <ToolCalls
@@ -467,34 +515,11 @@ const IncomingMsg = memo(
             className={clsx(
               (hasText ||
                 isStreaming ||
-                inlineCalls.length > 0 ||
+                cardCalls.length > 0 ||
                 (toolCalls.length > 0 && !toolsOnActionRow)) &&
                 "gooey-incoming-bubble",
             )}
           >
-            {inlineCalls.map(({ toolCall, inputs }) => {
-              if (inputs === null) {
-                return (
-                  <div
-                    key={String(toolCall.id)}
-                    className="gooey-ui-tool-skeleton"
-                    aria-hidden="true"
-                  />
-                );
-              }
-              const { Component } = UI_TOOLS[toolCall.ui!];
-              return (
-                <div key={String(toolCall.id)} className="gooey-ui-tool-card">
-                  <Component
-                    inputs={inputs}
-                    returnValue={toolCall.return_value}
-                    isRunning={toolCall.is_running}
-                    isInteractive={isInteractive}
-                    sendMessage={sendMessage}
-                  />
-                </div>
-              );
-            })}
             {/* No empty markdown container during the status-only phase: themes
                 give `.markdown` spacing, which would pad an empty bubble. */}
             {(!isStreaming || hasText) && (
@@ -507,6 +532,12 @@ const IncomingMsg = memo(
               />
             )}
             {!toolsOnActionRow && toolCallsSummary}
+            {/* last in the response, under its text and status line */}
+            {cardCalls.length > 0 && (
+              <div className="gooey-ui-tool-cards">
+                {cardCalls.map(renderCard)}
+              </div>
+            )}
           </div>
           {!isStreaming && !videoTrack && audioTrack && (
             <div className="gmt-8 gmb-8 mw-100">

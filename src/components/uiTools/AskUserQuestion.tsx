@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { addInlineStyle } from "src/addStyles";
 import Button from "src/components/shared/Buttons/Button";
+import checkIcon from "src/assets/figma/check.svg";
 import { formatAnswers } from "./formatAnswers";
 import style from "./askUserQuestion.scss?inline";
 import type { UITool, UIToolProps } from "./types";
@@ -54,20 +55,34 @@ function AskUserQuestion({
   );
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
-  if (!isInteractive || submitted) {
-    return <AskedQuestions questions={questions} />;
-  }
+  const cardRef = useRef<HTMLDivElement>(null);
+  const hasDrawn = useRef(false);
+  // After each pick or step change, bring the whole card into view; never on
+  // first draw, so a new card doesn't move the list.
+  useEffect(() => {
+    if (!hasDrawn.current) {
+      hasDrawn.current = true;
+      return;
+    }
+    cardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [step, choices]);
+  // the message draws an answered card only when the reply has no text
+  if (!isInteractive) return <AskedQuestions questions={questions} />;
+  if (submitted) return null;
 
   const current = Math.min(step, questions.length - 1);
   const isLast = current === questions.length - 1;
   const choice = choices[current] ?? EMPTY_CHOICE;
-  const canSubmit = questions.every((_, index) =>
+  const answered = questions.map((_, index) =>
     isAnswered(choices[index] ?? EMPTY_CHOICE),
   );
+  const canSubmit = answered.every(Boolean);
 
   const updateChoice = (next: Choice, advance: boolean) => {
     setChoices((prev) =>
-      questions.map((_, i) => (i === current ? next : prev[i] ?? EMPTY_CHOICE)),
+      questions.map((_, i) =>
+        i === current ? next : (prev[i] ?? EMPTY_CHOICE),
+      ),
     );
     if (advance && !isLast) setStep(current + 1);
   };
@@ -86,33 +101,60 @@ function AskUserQuestion({
   };
 
   return (
-    <div className="gooey-ask-card">
+    <div ref={cardRef} className="gooey-ask-card">
+      <div className="gooey-ask-header">
+        <div className="gooey-ask-steps">
+          {questions.map((question, index) => (
+            <button
+              // order is the only identity a question has; the card is replaced whole
+              key={index}
+              type="button"
+              className="gooey-ask-step"
+              aria-current={index === current ? "step" : undefined}
+              onClick={() => setStep(index)}
+            >
+              {index + 1}&nbsp;&nbsp;{question.header || "Question"}
+            </button>
+          ))}
+        </div>
+        {questions.length > 1 && (
+          <span className="gooey-ask-progress">
+            {current + 1} of {questions.length}
+          </span>
+        )}
+      </div>
       <QuestionField
         // a fresh field per step, so the Other box never keeps the previous text
         key={current}
         name={`${cardId}-q${current}`}
         question={questions[current]}
-        progress={
-          questions.length > 1 ? `${current + 1} of ${questions.length}` : ""
-        }
         choice={choice}
         onChange={updateChoice}
       />
-      <div className="gooey-ask-actions">
+      <div className="gooey-ask-footer">
         {current > 0 && (
-          <Button variant="text" onClick={() => setStep(current - 1)}>
+          <Button
+            variant="contained"
+            className="gooey-ask-button"
+            onClick={() => setStep(current - 1)}
+          >
             Back
           </Button>
         )}
         {isLast ? (
-          <Button variant="filled" onClick={submit} disabled={!canSubmit}>
+          <Button
+            variant="contained"
+            className="gooey-ask-button is-primary"
+            onClick={submit}
+            disabled={!canSubmit}
+          >
             Submit
           </Button>
         ) : (
           <Button
-            variant="filled"
+            variant="contained"
+            className="gooey-ask-button is-primary"
             onClick={() => setStep(current + 1)}
-            disabled={!isAnswered(choice)}
           >
             Next
           </Button>
@@ -125,13 +167,11 @@ function AskUserQuestion({
 function QuestionField({
   name,
   question,
-  progress,
   choice,
   onChange,
 }: {
   name: string;
   question: Question;
-  progress: string;
   choice: Choice;
   // advance: a single-select pick answers the question, so move to the next one
   onChange: (choice: Choice, advance: boolean) => void;
@@ -159,7 +199,7 @@ function QuestionField({
     onChange({ ...choice, isOtherChosen: !choice.isOtherChosen }, false);
   };
 
-  // Typing picks Other, which clears the options for a single-select question.
+  // The box only shows once Other is picked; typing keeps it picked.
   const typeOther = (otherText: string) =>
     onChange(
       {
@@ -171,68 +211,96 @@ function QuestionField({
     );
 
   return (
-    <fieldset className="gooey-ask-question" aria-labelledby={legendId}>
-      <div id={legendId}>
-        <div className="gooey-ask-heading">
-          {question.header && (
-            <span className="gooey-ask-chip">{question.header}</span>
-          )}
-          {progress && <span className="gooey-ask-progress">{progress}</span>}
-        </div>
-        <div className="gooey-ask-text">{question.question}</div>
+    <fieldset className="gooey-ask-body" aria-labelledby={legendId}>
+      <div id={legendId} className="gooey-ask-text">
+        {question.question}
       </div>
-      {question.options.map((option, index) => (
-        <label key={index} className="gooey-ask-option">
-          <input
-            type={inputType}
+      <div className="gooey-ask-options">
+        {question.options.map((option, index) => (
+          <OptionRow
+            key={index}
             name={name}
+            inputType={inputType}
             checked={choice.selected.includes(index)}
+            label={option.label}
+            description={option.description}
             onChange={() => toggleOption(index)}
           />
-          <span>
-            <span className="gooey-ask-label">{option.label}</span>
-            {option.description && (
-              <span className="gooey-ask-description">
-                {option.description}
-              </span>
-            )}
-          </span>
-        </label>
-      ))}
-      <label className="gooey-ask-option">
-        <input
-          type={inputType}
+        ))}
+        <OptionRow
           name={name}
+          inputType={inputType}
           checked={choice.isOtherChosen}
+          label="Other"
           onChange={toggleOther}
         />
-        <span className="gooey-ask-label">Other</span>
-      </label>
-      <input
-        type="text"
-        className="gooey-ask-other-input"
-        aria-label={`Other answer: ${question.question}`}
-        placeholder="Type your answer"
-        maxLength={MAX_TEXT_LENGTH}
-        value={choice.otherText}
-        onChange={(event) => typeOther(event.target.value)}
-      />
+        {choice.isOtherChosen && (
+          <input
+            type="text"
+            // shown by the click on Other, so the user can type straight away
+            autoFocus
+            className="gooey-ask-other-input"
+            aria-label={`Other answer: ${question.question}`}
+            placeholder="Type your answer"
+            maxLength={MAX_TEXT_LENGTH}
+            value={choice.otherText}
+            onChange={(event) => typeOther(event.target.value)}
+          />
+        )}
+      </div>
     </fieldset>
   );
 }
 
-// Answered or older cards: the answers are in the user's next message.
+function OptionRow({
+  name,
+  inputType,
+  checked,
+  label,
+  description,
+  onChange,
+}: {
+  name: string;
+  inputType: "checkbox" | "radio";
+  checked: boolean;
+  label: string;
+  description?: string;
+  onChange: () => void;
+}) {
+  return (
+    <label className="gooey-ask-option">
+      <input
+        type={inputType}
+        name={name}
+        className="gooey-ask-native"
+        checked={checked}
+        onChange={onChange}
+      />
+      <span className={`gooey-ask-box is-${inputType}`} aria-hidden="true">
+        {checked && inputType === "checkbox" && (
+          <img src={checkIcon} width={12} height={12} alt="" />
+        )}
+      </span>
+      <span className="gooey-ask-option-text">
+        <span className="gooey-ask-label">{label}</span>
+        {description && (
+          <span className="gooey-ask-description">{description}</span>
+        )}
+      </span>
+    </label>
+  );
+}
+
+// What an answered card leaves behind when the reply has no text of its own.
 function AskedQuestions({ questions }: { questions: Question[] }) {
   return (
-    <div className="gooey-ask-card is-locked">
-      {questions.map((question, index) => (
-        <div key={index} className="gooey-ask-asked">
-          {question.header && (
-            <span className="gooey-ask-chip">{question.header}</span>
-          )}
-          <div className="gooey-ask-text">{question.question}</div>
-        </div>
-      ))}
+    <div className="gooey-ask-asked">
+      <p>Asked questions:</p>
+      <ol>
+        {questions.map((question, index) => (
+          <li key={index}>{question.question}</li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -304,4 +372,5 @@ function parseOption(item: unknown): Option | null {
 export const askUserQuestionTool: UITool<AskUserQuestionInputs> = {
   parse,
   Component: AskUserQuestion,
+  shows: "until-answered",
 };

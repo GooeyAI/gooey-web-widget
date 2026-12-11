@@ -15,4 +15,7 @@ export interface UITool<I> {
   // shape, else the value with strings truncated and lists sliced to the limits.
   parse: (inputs: unknown) => I | null;
   Component: FC<UIToolProps<I>>;
+  // When the card shows; always by default. "until-answered": only while it
+  // takes input. "while-streaming": only while the reply streams.
+  shows?: "until-answered" | "while-streaming";
 }

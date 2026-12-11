@@ -1,56 +1,71 @@
-// Inherits the message's text color; the accent follows the deployment's brand.
-$todo-accent: var(--gooey-brand-primary, #0a1021);
+// Built to match the question card (askUserQuestion.scss): same header, rule and
+// 18px boxes, from the tokens in src/css/_tokens.scss.
+
+.gooey-todo-card {
+  color: var(--gooey-text-primary);
+}
 
 .gooey-todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: var(--gooey-space-2);
   list-style: none;
-  font-size: 14px;
-  line-height: 140%;
 }
 
 .gooey-todo-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 0;
+  gap: var(--gooey-space-3);
+  padding: var(--gooey-space-2) var(--gooey-space-3);
+  border-radius: 10px;
+}
+
+.gooey-todo-item.is-in-progress {
+  background: var(--gooey-bg-panel);
 }
 
 .gooey-todo-marker {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
-.gooey-todo-pending {
+.gooey-todo-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  opacity: 0.45;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--gooey-line-strong);
+  border-radius: 5px;
+
+  &.is-done {
+    border: none;
+    background: var(--gooey-bg-inverse);
+  }
 }
 
-.gooey-todo-done {
-  color: $todo-accent;
+.gooey-todo-text {
+  min-width: 0;
+  font-size: var(--gooey-text-md);
+  font-weight: var(--gooey-weight-medium);
+  line-height: var(--gooey-leading-tight);
+  overflow-wrap: anywhere;
 }
 
 .gooey-todo-item.is-completed .gooey-todo-text {
+  color: var(--gooey-text-tertiary);
   text-decoration: line-through;
-  opacity: 0.6;
 }
 
 .gooey-todo-item.is-in-progress .gooey-todo-text {
-  font-weight: 600;
-}
-
-.gooey-todo-footer {
-  margin-top: 4px;
-  font-size: 12px;
-  opacity: 0.6;
+  font-weight: var(--gooey-weight-semibold);
 }
 
 // Visible to screen readers only: the status must not rest on the icon alone.

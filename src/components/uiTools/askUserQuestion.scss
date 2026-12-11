@@ -1,103 +1,241 @@
-// Inherits the message's text color; the accent follows the deployment's brand.
-$ask-accent: var(--gooey-brand-primary, #0a1021);
+// Matches the Ask Gooey question card in the Gooey Figma library; values come from
+// the tokens in src/css/_tokens.scss.
 
 .gooey-ask-card {
-  font-size: 14px;
-  line-height: 140%;
+  color: var(--gooey-text-primary);
+  // a gap from the chat input when a pick scrolls the card into view
+  scroll-margin: var(--gooey-space-4);
 }
 
-.gooey-ask-question {
-  min-width: 0;
-  margin: 0 0 12px;
-  padding: 0;
-  border: none;
-}
-
-.gooey-ask-heading {
+.gooey-ask-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--gooey-space-2);
+  padding: 10px 10px 10px var(--gooey-space-4);
+  border-bottom: 1px solid var(--gooey-line-soft);
 }
 
-.gooey-ask-progress {
-  margin-left: auto;
-  font-size: 12px;
-  opacity: 0.6;
-}
-
-.gooey-ask-chip {
-  display: inline-block;
-  padding: 1px 8px;
-  border: 1px solid $ask-accent;
-  border-radius: 999px;
-  color: $ask-accent;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 150%;
-}
-
-.gooey-ask-text {
-  margin-bottom: 6px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.gooey-ask-option {
+.gooey-ask-steps {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 3px 0;
-  cursor: pointer;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--gooey-space-1);
+  min-width: 0;
+}
 
-  input {
-    flex: none;
-    margin: 2px 0 0;
-    accent-color: $ask-accent;
+// `.gooey-ask-card` in front: the shared `button` reset pads every button 8px
+.gooey-ask-card .gooey-ask-step {
+  padding: var(--gooey-space-1) 10px;
+  border: none;
+  border-radius: var(--gooey-radius-xs);
+  color: var(--gooey-text-tertiary);
+  font-size: var(--gooey-text-md);
+  font-weight: var(--gooey-weight-medium);
+  line-height: var(--gooey-leading-tight);
+  white-space: nowrap;
+
+  &[aria-current="step"] {
+    background: var(--gooey-bg-selected);
+    color: var(--gooey-text-primary);
+    font-weight: var(--gooey-weight-semibold);
+  }
+
+  &:hover:not([aria-current="step"]) {
+    background: var(--gooey-bg-panel);
   }
 }
 
+.gooey-ask-progress {
+  flex: none;
+  color: var(--gooey-text-tertiary);
+  font-size: var(--gooey-text-xs);
+  font-weight: var(--gooey-weight-medium);
+  line-height: var(--gooey-leading-tight);
+}
+
+.gooey-ask-body {
+  min-width: 0;
+  margin: 0;
+  padding: var(--gooey-space-5) var(--gooey-space-5) var(--gooey-space-3);
+  border: none;
+}
+
+.gooey-ask-text {
+  font-size: var(--gooey-text-base);
+  font-weight: var(--gooey-weight-semibold);
+  line-height: var(--gooey-leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.gooey-ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--gooey-space-3);
+}
+
+.gooey-ask-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--gooey-space-3);
+  padding: 10px var(--gooey-space-3);
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--gooey-bg-panel);
+  }
+}
+
+// The native input stays for keyboard and screen readers; the box draws it.
+.gooey-ask-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gooey-ask-box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--gooey-line-strong);
+  border-radius: 5px;
+
+  &.is-radio {
+    border-radius: 50%;
+  }
+}
+
+.gooey-ask-native:checked + .gooey-ask-box {
+  border: none;
+  background: var(--gooey-bg-inverse);
+
+  &.is-radio::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gooey-text-inverse);
+  }
+}
+
+.gooey-ask-native:focus-visible + .gooey-ask-box {
+  outline: 2px solid var(--gooey-line-strong);
+  outline-offset: 2px;
+}
+
+.gooey-ask-option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .gooey-ask-label {
+  font-size: var(--gooey-text-md);
+  font-weight: var(--gooey-weight-medium);
+  line-height: var(--gooey-leading-tight);
   overflow-wrap: anywhere;
 }
 
 .gooey-ask-description {
-  display: block;
-  font-size: 12px;
-  opacity: 0.7;
+  color: var(--gooey-text-tertiary);
+  font-size: var(--gooey-text-xs);
+  line-height: var(--gooey-leading-normal);
   overflow-wrap: anywhere;
 }
 
+// Lines up with the option labels: row padding + box + gap
 .gooey-ask-other-input {
   box-sizing: border-box;
-  width: 100%;
-  margin-top: 4px;
-  padding: 6px 8px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  width: calc(100% - 42px);
+  margin: var(--gooey-space-1) 0 0 42px;
+  padding: var(--gooey-space-2) var(--gooey-space-3);
+  border: 1px solid var(--gooey-line-default);
+  border-radius: var(--gooey-radius-xs);
+  background: var(--gooey-bg-page);
+  color: var(--gooey-text-primary);
   font: inherit;
+  font-size: var(--gooey-text-md);
+
+  &::placeholder {
+    color: var(--gooey-text-tertiary);
+  }
+
+  &:focus {
+    border-color: var(--gooey-line-strong);
+    outline: none;
+  }
 }
 
-.gooey-ask-actions {
+.gooey-ask-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--gooey-space-2);
+  padding: 10px var(--gooey-space-3) 10px var(--gooey-space-4);
+  border-top: 1px solid var(--gooey-line-soft);
 }
 
-.gooey-ask-card.is-locked {
-  opacity: 0.7;
+// Figma's Button, size=small: 28px tall, no vertical padding
+.gooey-ask-card .gooey-ask-button {
+  height: var(--gooey-control-height-small);
+  margin-right: auto;
+  padding: 0 var(--gooey-space-2);
+  border: none;
+  border-radius: var(--gooey-radius-tiny);
+  color: var(--gooey-text-primary);
+  font-size: var(--gooey-text-xs);
+  font-weight: var(--gooey-weight-medium);
+  line-height: var(--gooey-leading-tight);
+
+  // Button wraps its label in a full-size div; centre the label inside it
+  > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--gooey-bg-panel);
+  }
+
+  &.is-primary {
+    margin-right: 0;
+    background: var(--gooey-action-primary);
+    color: var(--gooey-action-on-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--gooey-action-primary);
+      opacity: 0.85;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    color: var(--gooey-action-on-primary) !important;
+  }
 }
 
-.gooey-ask-asked + .gooey-ask-asked {
-  margin-top: 8px;
-}
+// Plain text, like the reply's own: no card around it
+.gooey-ask-asked {
+  font-size: var(--gooey-text-base);
+  line-height: var(--gooey-leading-normal);
 
-.gooey-ask-asked .gooey-ask-chip {
-  margin-bottom: 4px;
-}
+  p,
+  ol {
+    margin: 0;
+  }
 
-.gooey-ask-asked .gooey-ask-text {
-  margin-bottom: 0;
+  // the widget's reset drops list markers
+  ol {
+    padding-left: var(--gooey-space-5);
+    list-style: decimal;
+  }
 }
