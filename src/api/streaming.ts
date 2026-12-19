@@ -20,9 +20,13 @@ export const createStreamApi = async (
   apiUrl: string,
   body: any,
   cancelToken: any,
+  botProtectionToken?: string,
 ) => {
   let url = new URL("/v3/integrations/stream/", apiUrl).toString();
-  const headers = getHeaders();
+  const headers: Record<string, string> = getHeaders();
+  if (botProtectionToken) {
+    headers["X-Bot-Protection-Token"] = botProtectionToken;
+  }
   const finalBody = {
     citation_style: "number",
     use_url_shortener: false,

@@ -47,6 +47,7 @@ const ChatInput = () => {
   const {
     messages,
     initializeQuery,
+    prefetchBotProtectionToken,
     isSending,
     cancelApiCall,
     isReceiving,
@@ -59,6 +60,12 @@ const ChatInput = () => {
   const [files, setFiles] = useState<UploadedFile[] | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    // inline chats are open on page load, so wait for the visitor to focus them
+    if (config?.mode !== "inline") prefetchBotProtectionToken?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Handle preAttachedFile on mount
   useEffect(() => {
@@ -252,6 +259,7 @@ const ChatInput = () => {
       className={clsx(
         !config.branding.showPoweredByGooey && "gpb-8",
         !messages?.size && !isSending && "gooey-chat-input-empty",
+        isSending && "gooey-chat-input-sending",
         "gooeyChat-chat-input w-100 gpl-8 gpr-8 mw-760 gpt-8",
       )}
     >
@@ -338,7 +346,12 @@ const ChatInput = () => {
             value={value}
             id={CHAT_INPUT_ID}
             minHeight={theme.inputMinHeight}
-            onChange={(e) => setValue(e?.target?.value)}
+            onFocus={prefetchBotProtectionToken}
+            onChange={(e) => {
+              // the token from onFocus may have expired since
+              if (!value) prefetchBotProtectionToken?.();
+              setValue(e?.target?.value);
+            }}
             onKeyDown={handlePressEnter}
             className={clsx("font_16_500 gm-0")}
             placeholder={

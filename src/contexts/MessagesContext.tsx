@@ -43,6 +43,7 @@ export interface MessagesContextType {
   messages?: Map<string, MessageMishmash>;
   isSending?: boolean;
   initializeQuery?: (payload: RequestModel) => void;
+  prefetchBotProtectionToken?: () => void;
   rerun?: (run_url: string) => void;
   onEditQuery?: (
     messageId: string,
@@ -372,7 +373,7 @@ const MessagesContextProvider = ({
     );
   };
 
-  const { sendPayload } = useStreamingHandler({
+  const { sendPayload, prefetchBotProtectionToken } = useStreamingHandler({
     config,
     onConversationFinalized: handleConversationFinalized,
     updateCurrentConversation,
@@ -384,6 +385,7 @@ const MessagesContextProvider = ({
     currentUserId,
     preAttachedFileUsed,
     updateLocalUser,
+    shadowRoot,
   });
 
   const handleNewConversation = () => {
@@ -414,7 +416,9 @@ const MessagesContextProvider = ({
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
     if (window?.GooeyEventSource) GooeyEventSource.close();
-    else apiSource?.current.cancel("Operation canceled by the user.");
+    // the event source can be left over from the previous message, so always
+    // cancel the request too
+    apiSource?.current.cancel("Operation canceled by the user.");
 
     if (!isReceiving && !isSending) {
       apiSource.current = axios.CancelToken.source(); // set new cancel token for next api call
@@ -522,6 +526,7 @@ const MessagesContextProvider = ({
     messages,
     isSending,
     initializeQuery,
+    prefetchBotProtectionToken,
     onEditQuery,
     handleNewConversation,
     cancelApiCall,

@@ -1,11 +1,17 @@
 import { useCallback, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { v4 as uuidv4 } from "uuid";
 import {
   STREAM_MESSAGE_TYPES,
   getDataFromStream,
   createStreamApi,
 } from "src/api/streaming";
 import { uploadPayloadFiles } from "src/api/file-upload";
+import {
+  BotProtectionError,
+  BotProtectionTokens,
+  isBotProtectionRequired,
+} from "src/api/botProtection";
 
 type StreamingHandlerParams = {
   config: any;
@@ -19,6 +25,7 @@ type StreamingHandlerParams = {
   currentUserId: string;
   preAttachedFileUsed: boolean;
   updateLocalUser: (userId: string) => void;
+  shadowRoot: ShadowRoot | undefined;
 };
 
 export const useStreamingHandler = ({
@@ -33,8 +40,16 @@ export const useStreamingHandler = ({
   currentUserId,
   preAttachedFileUsed,
   updateLocalUser,
+  shadowRoot,
 }: StreamingHandlerParams) => {
   const currentStreamRef = useRef<any>(null);
+  const botProtectionTokens = useRef(new BotProtectionTokens());
+
+  const prefetchBotProtectionToken = useCallback(() => {
+    const container = shadowRoot?.querySelector(".gooeyChat-chat-input");
+    if (!config?.enableBotProtection || !container) return;
+    botProtectionTokens.current.prefetch(config.apiUrl, container);
+  }, [config, shadowRoot]);
 
   const updateStreamedMessage = useCallback(
     (payload: any) => {
@@ -175,6 +190,8 @@ export const useStreamingHandler = ({
 
   const sendPayload = useCallback(
     async (payload: any) => {
+      // cancelling swaps in a new source, so hold on to this message's own
+      const cancelSource = apiSource.current;
       try {
         await uploadPayloadFiles(payload, config!.apiUrl!);
 
@@ -191,17 +208,23 @@ export const useStreamingHandler = ({
           ...payload,
         };
 
-        const streamUrl = await createStreamApi(
-          config!.apiUrl!,
+        const streamUrl = await createStream(
+          config,
           payload,
-          apiSource.current,
+          cancelSource,
+          botProtectionTokens.current,
+          shadowRoot?.querySelector(".gooeyChat-chat-input") || document.body,
         );
+        prefetchBotProtectionToken(); // for the next message
         // Still sending: the stream has a URL but no message yet. Clearing it
         // here dropped the loader and the stop button until CONVERSATION_START,
         // which is what ends sending (in updateStreamedMessage).
         getDataFromStream(streamUrl, updateStreamedMessage);
       } catch (e) {
         setIsSendingMessage(false);
+        if (e instanceof BotProtectionError || isBotProtectionRequired(e)) {
+          addBotProtectionErrorMessage(setMessages);
+        }
         // report error to Sentry
         // Note: capture handled in caller to avoid moving sentry dependency here
         throw e;
@@ -212,14 +235,56 @@ export const useStreamingHandler = ({
       config,
       currentUserId,
       preAttachedFileUsed,
+      prefetchBotProtectionToken,
       setIsSendingMessage,
+      setMessages,
+      shadowRoot,
       updateStreamedMessage,
     ],
   );
 
   return {
     currentStreamRef,
+    prefetchBotProtectionToken,
     updateStreamedMessage,
     sendPayload,
   };
+};
+
+async function createStream(
+  config: any,
+  payload: any,
+  cancelSource: any,
+  botProtectionTokens: BotProtectionTokens,
+  container: Element,
+) {
+  if (!config.enableBotProtection) {
+    try {
+      return await createStreamApi(config.apiUrl, payload, cancelSource);
+    } catch (e) {
+      // the config can be missing or out of date, so the server has the last word
+      if (!isBotProtectionRequired(e)) throw e;
+    }
+  }
+  const token = await botProtectionTokens.take(
+    config.apiUrl,
+    container,
+    cancelSource.token,
+  );
+  return createStreamApi(config.apiUrl, payload, cancelSource, token);
+}
+
+const addBotProtectionErrorMessage = (setMessages: Dispatch<any>) => {
+  const id = uuidv4();
+  const text = `<p className="text-gooeyDanger font_14_400">⚠️ Sorry, we couldn't verify that you're human. Please try again.</p>`;
+  setMessages((prev: any) =>
+    new Map(prev).set(id, {
+      id,
+      role: "assistant",
+      type: STREAM_MESSAGE_TYPES.FINAL_RESPONSE,
+      status: "completed",
+      text,
+      output_text: [text],
+    }),
+  );
 };
