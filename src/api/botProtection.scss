@@ -1,0 +1,27 @@
+@import "../css/colors.module.scss";
+
+// Anchored to `.gooeyChat-chat-input`, which is on screen in every mode. The
+// embed container isn't: it has no height in fullscreen mode.
+//
+// Kept rendered while invisible: the challenge doesn't run under display: none
+.gooey-bot-protection {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 300px;
+  height: 65px;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// Only ask for a click when a message is waiting for it, not while typing
+.gooey-chat-input-sending .gooey-bot-protection-interactive {
+  bottom: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 1;
+  pointer-events: auto;
+  background: $white;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}

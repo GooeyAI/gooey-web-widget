@@ -59,6 +59,8 @@ export function useController({
       await uploadPayloadFiles(payload, apiUrl);
       controller.onSendMessage?.(payload);
     };
+    // the host sends the messages, so it has no use for our tokens
+    ctx.prefetchBotProtectionToken = undefined;
   }
 
   // Editing is controller-driven: delegate to the host when it provides
