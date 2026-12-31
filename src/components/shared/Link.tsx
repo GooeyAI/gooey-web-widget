@@ -4,26 +4,31 @@ import { FullSourcePreview } from "src/widgets/copilot/components/Messages/Sourc
 const Link = (props: any) => {
   const { layoutController, config } = useSystemContext();
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
+    // let the browser handle new tab / new window / download clicks
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (
       (config?.enableSourcePreview !== undefined &&
         !config?.enableSourcePreview) ||
       props?.data?.url?.includes("composio.dev")
     ) {
-      window.open(props?.data?.url, "_blank");
-    } else {
-      layoutController?.toggleSecondaryDrawer?.(() => (
-        <FullSourcePreview
-          data={props?.data}
-          layoutController={layoutController}
-        />
-      ));
+      return;
     }
+    e.preventDefault();
+    layoutController?.toggleSecondaryDrawer?.(() => (
+      <FullSourcePreview
+        data={props?.data}
+        layoutController={layoutController}
+      />
+    ));
   };
 
   return (
     <a
-      onClick={() => handleClick()}
+      href={props?.data?.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={handleClick}
       style={{
         color: props.configColor,
         textDecorationColor: props.configColor,
