@@ -27,6 +27,7 @@ import GooeyTextArea from "./GooeyTextArea";
 import { themeCapabilities } from "src/themes";
 import { CHAT_INPUT_ID } from "../constants";
 import { useFilePicker } from "./useFilePicker";
+import { useFileDropPaste } from "./useFileDropPaste";
 addInlineStyle(style);
 
 const acceptedFileTypes = "application/*,text/*,audio/*";
@@ -190,7 +191,7 @@ const ChatInput = () => {
       return {
         id,
         name: file.name,
-        type: (file.type || "application/octet-stream").split("/")[0],
+        type: getFileKind(file),
         data: file,
         gooeyUrl: "",
         isUploading: true,
@@ -214,6 +215,11 @@ const ChatInput = () => {
   );
   const openCameraPicker = useFilePicker(
     { accept: acceptedImageTypes, capture: "environment" },
+    handleFilesAdded,
+  );
+
+  const { isDragging, dropProps, onPaste } = useFileDropPaste(
+    { enabled: !!config?.enablePhotoUpload, paused: isRecording },
     handleFilesAdded,
   );
 
@@ -249,7 +255,9 @@ const ChatInput = () => {
   );
   return (
     <div
+      {...dropProps}
       className={clsx(
+        isDragging && "gooey-chat-input-dragging",
         !config.branding.showPoweredByGooey && "gpb-8",
         !messages?.size && !isSending && "gooey-chat-input-empty",
         "gooeyChat-chat-input w-100 gpl-8 gpr-8 mw-760 gpt-8",
@@ -340,6 +348,7 @@ const ChatInput = () => {
             minHeight={theme.inputMinHeight}
             onChange={(e) => setValue(e?.target?.value)}
             onKeyDown={handlePressEnter}
+            onPaste={onPaste}
             className={clsx("font_16_500 gm-0")}
             placeholder={
               config?.branding.inputPlaceholderText ||
@@ -397,5 +406,14 @@ const ChatInput = () => {
     </div>
   );
 };
+
+// The pickers limit what can be chosen, but a dropped or pasted file can be any
+// type. Kinds that handleSendMessage has no field for (e.g. message/rfc822) are
+// sent as documents instead of being left out of the message.
+function getFileKind(file: File) {
+  const kind = file.type.split("/")[0];
+  if (["text", "image", "video", "audio"].includes(kind)) return kind;
+  return "application";
+}
 
 export default ChatInput;

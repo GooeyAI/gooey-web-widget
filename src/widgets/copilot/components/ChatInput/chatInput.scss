@@ -77,6 +77,14 @@
   align-items: flex-end;
 }
 
+// Shown while files are dragged over the composer. An outline takes no space, so
+// nothing moves. Themes that round the bar themselves keep their own radius.
+.gooey-chat-input-dragging .gooey-chat-input-bar {
+  outline: 2px dashed $muted;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
 // Nudged up so the 34px `+` control bottom-aligns with the 40px right-hand
 // group. Depends on `pos-relative` staying on the element in the JSX.
 .input-left-buttons {
